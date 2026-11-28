@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>✅ 2차용 v10 · GROOVE FORM — NEXTBOT</title>
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>✅ 2차용 v11 · GROOVE FORM — NEXTBOT</title>
 <meta name="theme-color" content="#080808"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@300;400;500;600&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap"><script>document.documentElement.classList.add("js")</script><style id="nextbot-groove">/* ================================================================
    GROOVE FORM × NEXTBOT — design system
    ================================================================ */
@@ -1176,7 +1176,7 @@ $('drawReal').onclick=async()=>{
     chart.strokeStyle='#ffa47e';chart.lineWidth=1.3;
     let previous=[240,240];
     let renewA=0,lastGoal=null,lastMotion=elapsed(),lastAngle=0;
-    let pendingC=null,penDirection=1,penDeadline=0,cStall=0,commErr=0;const PEN_FLOOR=.3;
+    let pendingC=null,penDirection=1,penDeadline=0,cStall=0,commErr=0;const PEN_FLOOR=.45;
     const finalAngle=turns*2*Math.PI;
     const scoreRadius=setting('plotCircleDia')/2;
     let penEndpoint=origin[1],counts=origin;
@@ -1193,7 +1193,7 @@ $('drawReal').onclick=async()=>{
       chart.beginPath();chart.moveTo(...previous);chart.lineTo(...point);chart.stroke();previous=point;
       $('tracePct').value=Math.floor(100*robotProgress)+'%';
       const target=scoreRadius*robotProgress;
-      const halfSwing=Math.round(swingDegrees*(PEN_FLOOR+(1-PEN_FLOOR)*Math.pow(levelAt(robotProgress),.55)));
+      const leadP=Math.min(1,robotProgress+(window.NB_LEAD??.5)/buffer.duration);const halfSwing=Math.round(swingDegrees*(PEN_FLOOR+(1-PEN_FLOOR)*Math.pow(levelAt(leadP),.4)));
       const goal=cZero+cSign*Math.round(target/mmPerDegree);
       const delta=goal-counts[2];
       $('axes').value='A '+angle.toFixed(0)+'° · B '+counts[1]+'° (목표 반폭 ±'+halfSwing+'°) · C '+position.toFixed(1)+' / '+target.toFixed(1)+' mm · '+$('tracePct').value;
@@ -1223,7 +1223,7 @@ $('drawReal').onclick=async()=>{
       if(!penDeadline && origin[1]+penDirection*halfSwing!==counts[1]){
         penEndpoint=origin[1]+penDirection*halfSwing;
         const distance=penEndpoint-counts[1];
-        const pSpd=Math.max(5,Math.min(100,Math.round(penSpeed*(.6+.8*(window.brightAt?brightAt(robotProgress):.5)))));// pitch → pen speed (higher sound = denser zigzag)
+        const pSpd=Math.max(5,Math.min(100,Math.round(penSpeed*(.6+.8*(window.brightAt?brightAt(leadP):.5)))));// pitch → pen speed (higher sound = denser zigzag)
         command.push(0xae,0,2,...ev3LC(Math.sign(distance)*pSpd),0,...ev3LC(Math.abs(distance)),0,1);
         penDeadline=elapsed()+2000+Math.abs(distance)*1000/(6*max*pSpd/100);
       }
@@ -1645,6 +1645,10 @@ const calDone=()=>$('manualC').checked||(/✓/.test($('centerVal').value||txt('c
 /* ---------- toast ---------- */
 const toastEl=document.createElement('div');toastEl.className='nb-toast';toastEl.setAttribute('role','status');body.appendChild(toastEl);
 window.__nbToast=(...a)=>toast(...a);
+window.NB_LEAD=(()=>{try{const v=parseFloat(localStorage.getItem('nb-lead'));return isFinite(v)?v:.5;}catch{return .5;}})();
+document.addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,select,[contenteditable]'))return;if(e.key!=='['&&e.key!==']')return;
+  window.NB_LEAD=Math.round(Math.max(0,Math.min(2,window.NB_LEAD+(e.key===']'?.1:-.1)))*10)/10;try{localStorage.setItem('nb-lead',window.NB_LEAD);}catch{}
+  toast('🎯 펜 박자 앞당김 '+window.NB_LEAD.toFixed(1)+'초  ( [ 줄이기 · ] 늘리기 )');});
 function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl.classList.remove('on'),2600);}
 
 /* ---------- EV3 defaults: save / restore ---------- */
